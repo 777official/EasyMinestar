@@ -1,6 +1,15 @@
 package pl.easyminestar;
 
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.LoreComponent;
+import net.minecraft.item.ItemStack;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.Formatting;
+import java.util.List;
+import java.util.UUID;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
 import net.minecraft.util.Util;
@@ -30,7 +39,7 @@ public class MenuScreen extends Screen {
     }
 
     private int totalHeight() {
-        return H + height(0) + height(1);
+        return H * 3 + height(0) + height(1);
     }
 
     @Override
@@ -69,6 +78,38 @@ public class MenuScreen extends Screen {
             ctx.drawTextWithShadow(textRenderer, "  Moc: " + o.power + "%", x + 4, y + 5, 0xFFFFFF);
             y += H;
         }
+        row(ctx, x, y, 0xFFB8860B, "Zrób eventówkę");
+        row(ctx, x, y + H, 0xFF9C7A3C, "Zrób Zamek z Piasku");
+    }
+
+    private void makeEventItem(boolean castle) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        MinecraftServer server = mc.getServer(); // tylko Twój świat / LAN, który hostujesz
+        if (mc.player == null) return;
+        if (server == null) {
+            mc.player.sendMessage(Text.literal("Działa tylko w Twoim świecie"), true);
+            return;
+        }
+        UUID id = mc.player.getUuid();
+        server.execute(() -> {
+            ServerPlayerEntity player = server.getPlayerManager().getPlayer(id);
+            if (player == null) return;
+            ItemStack stack = player.getMainHandStack();
+            if (stack.isEmpty()) {
+                player.sendMessage(Text.literal("Weź item do ręki"), true);
+                return;
+            }
+            stack.set(DataComponentTypes.CUSTOM_NAME,
+                    Text.literal(castle ? "Zamek z Piasku" : "Eventówka").formatted(Formatting.GOLD, Formatting.BOLD));
+            stack.set(DataComponentTypes.LORE, new LoreComponent(List.of(
+                    Text.literal(castle ? "PPM: buduje zamek na 10 s" : "Przedmiot eventowy").formatted(Formatting.LIGHT_PURPLE))));
+            stack.set(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
+            if (castle) stack.set(DataComponentTypes.ITEM_MODEL, Zamek.MODEL);
+            else stack.set(DataComponentTypes.ITEM_MODEL,
+                    stack.getItem().getComponents().get(DataComponentTypes.ITEM_MODEL));
+            player.sendMessage(Text.literal("Gotowe!"), true);
+        });
+        close();
     }
 
     private void row(DrawContext ctx, int x, int y, int bg, String text) {
@@ -110,6 +151,14 @@ public class MenuScreen extends Screen {
                 return true;
             }
             y += height(i);
+        }
+        if (my < y + H && button == 0) {
+            makeEventItem(false);
+            return true;
+        }
+        if (my >= y + H && my < y + H * 2 && button == 0) {
+            makeEventItem(true);
+            return true;
         }
         return false;
     }

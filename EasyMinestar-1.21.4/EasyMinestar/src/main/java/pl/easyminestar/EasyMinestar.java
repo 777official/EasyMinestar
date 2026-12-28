@@ -13,6 +13,7 @@ public class EasyMinestar implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         Config.load();
+        Zamek.register();
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.easyminestar.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_N, "category.easyminestar"));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
